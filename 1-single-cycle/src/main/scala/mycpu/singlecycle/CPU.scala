@@ -146,7 +146,20 @@ object CPU {
     // The golden model reports the one it meets first as it processes the instruction step by step
     // (bootcamp riscv/DESIGN.md), and co-simulation compares the cause: an earlier stage wins
     // below, and within a stage the order is yours to get right (handout §T1.7).
-    ?
+    stage_cause(0) := Mux(fetch.io.fetch_fault, HaltCause.BadAddress, HaltCause.Running)
+    // decode: the word itself. The three exclude each other (an illegal word raises no flag).
+    stage_cause(1) := MuxCase(
+      HaltCause.Running,
+      Seq(!d.legal -> HaltCause.Illegal, d.ecall -> HaltCause.Ecall, d.ebreak -> HaltCause.Ebreak)
+    )
+    // execute: a taken branch or jump to an address that is no instruction address
+    stage_cause(2) := Mux(target_misaligned, HaltCause.Misaligned, HaltCause.Running)
+    // memory: alignment is checked before the access is made; a misaligned access sends no request,
+    // so it never has a fault, and one that is both misaligned and unmapped halts as misaligned
+    stage_cause(3) := MuxCase(
+      HaltCause.Running,
+      Seq(memory.io.misaligned -> HaltCause.Misaligned, memory.io.fault -> HaltCause.BadAddress)
+    )
 
     // the cause of the first stage that has one (the last stage's, `Running` or not, if none before it has)
     PriorityMux(stage_cause.map(_ =/= HaltCause.Running), stage_cause)
