@@ -194,7 +194,18 @@ object CPU {
     // meaning that `TrapRetire` (common/Sim.scala) and the bootcamp's `riscv.RetireInfo` give the
     // fields. The golden model compares every field of every record; the stages report most of
     // them already (handout §T1.7).
-    ?
+    when(!halts) {
+      r.nextPc  := fetch.io.next_pc
+      r.rd      := write_back.io.retire_rd    // 0 and 0 unless a register really changed (1.8)
+      r.rdValue := write_back.io.retire_value
+      // the access as the program sees it: the byte address (not the port's word address), the
+      // size, and only the bytes moved; a load or store that faults halts and is not reported
+      r.mem.valid      := memory.io.access
+      r.mem.bits.addr  := alu_result
+      r.mem.bits.write := d.store
+      r.mem.bits.bytes := memory.io.access_bytes
+      r.mem.bits.data  := memory.io.access_data
+    }
     r
   }
 }
