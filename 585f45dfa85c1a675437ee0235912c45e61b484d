@@ -1,0 +1,34 @@
+{
+ "schema": 2,
+ "student": "P76144281",
+ "email": "xushuwei1122@gmail.com",
+ "head": "585f45dfa85c1a675437ee0235912c45e61b484d",
+ "base": "5ac2f40bf87fe722737c25080454ec07c1108c82",
+ "upstream": "cac8a96ce4a35c8754f85b6d3858fe428bfb78c3",
+ "files": [
+  "software/programs/quiz-arith/routines.S",
+  "software/programs/quiz-enc/routines.S",
+  "software/programs/quiz-nn/routines.S",
+  "software/programs/quiz-sine/routines.S"
+ ],
+ "change_sha256": "e304ee3aadf8dcee81af4777665cff6c98865826fc01a8ed0d789e1286a15863",
+ "questions": [
+  {
+   "file": "software/programs/quiz-enc/routines.S",
+   "line": 75,
+   "exercise": null,
+   "quote": "    andi    t1, a1, 0x7FE       # off[10:1] in bits 10:1",
+   "prompt": "Which registers does this instruction read and write here, and which rule of the calling convention must the routine keep around it?",
+   "answer": "It reads a1, which holds the offset, and writes t1, keeping only offset bits 10:1. a1 is not changed, so the next srli t2, a1, 11 can still read off[11] from it. The calling convention says t0 to t6 and a0 to a7 are caller-saved, so the routine may overwrite t1 without saving it. Only s0 to s11 and sp must come back unchanged. mk_j uses only t0, t1, t2 and the argument registers, so it needs no stack frame, and the result is returned in a0."
+  },
+  {
+   "file": "software/programs/quiz-nn/routines.S",
+   "line": 494,
+   "exercise": null,
+   "quote": "    addi    a0, a0, -1",
+   "prompt": "What is this instruction for in your routine, and what would one call cost (more or fewer cycles, and why) without it?",
+   "answer": "It turns n into n - 1 in a0 before the jal, so the next level works on n - 1 and adds x ^ (n - 1) into the running sum in a2. Each call goes one level deeper, until a0 reaches 0 and beqz jumps to .Ldfs_bottom. Without it, a call would not be cheaper but would never end: a0 stays n, beqz is never taken for n > 0, and every level pushes another 16-byte frame with sp and saves ra again. The recursion runs until the stack leaves the RAM and the store of ra faults, or the run hits its cycle limit. The removed instruction saves one cycle per level, but the call costs unbounded cycles, and a2 would add x ^ n over and over, which is the wrong sum."
+  }
+ ],
+ "answered_at": "2026-12-15T22:04:57+0800"
+}
