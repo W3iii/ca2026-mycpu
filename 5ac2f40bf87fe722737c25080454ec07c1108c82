@@ -1,0 +1,37 @@
+{
+ "schema": 2,
+ "student": "P76144281",
+ "email": "xushuwei1122@gmail.com",
+ "head": "5ac2f40bf87fe722737c25080454ec07c1108c82",
+ "base": "cac8a96ce4a35c8754f85b6d3858fe428bfb78c3",
+ "upstream": "cac8a96ce4a35c8754f85b6d3858fe428bfb78c3",
+ "files": [
+  "1-single-cycle/src/main/scala/mycpu/singlecycle/CPU.scala",
+  "1-single-cycle/src/main/scala/mycpu/singlecycle/DataBus.scala",
+  "1-single-cycle/src/main/scala/mycpu/singlecycle/Execute.scala",
+  "1-single-cycle/src/main/scala/mycpu/singlecycle/InstructionDecode.scala",
+  "1-single-cycle/src/main/scala/mycpu/singlecycle/InstructionFetch.scala",
+  "1-single-cycle/src/main/scala/mycpu/singlecycle/MemoryAccess.scala",
+  "1-single-cycle/src/main/scala/mycpu/singlecycle/WriteBack.scala"
+ ],
+ "change_sha256": "9bbb12b5b5ad4778a2449d587b5a7f6d7f96221a5eb789c4b30c523369e709b7",
+ "questions": [
+  {
+   "file": "1-single-cycle/src/main/scala/mycpu/singlecycle/InstructionDecode.scala",
+   "line": 98,
+   "exercise": "1.2",
+   "quote": "  d.rd_source := Mux(d.load, RdSource.Load, Mux(d.jal || d.jalr, RdSource.Link, RdSource.Alu))",
+   "prompt": "What does this line decide, and in which clock cycle does its value matter? Name a signal that reads it.",
+   "answer": "It decides where the value written into register rd comes from: the loaded data for a load, the link address pc + 4 for jal and jalr, and the ALU result for every other instruction that writes rd. This is a single-cycle core, so it matters in the same cycle the instruction is fetched and decoded, and the register file takes the value at the clock edge that ends that cycle, when commit is high. WriteBack reads it as write_back.io.rd_source, and its MuxLookup uses it to pick value, which drives reg_wdata and retire_value. Before my fix only d.jal chose RdSource.Link, so jalr wrote its jump target instead of the return address."
+  },
+  {
+   "file": "1-single-cycle/src/main/scala/mycpu/singlecycle/CPU.scala",
+   "line": 198,
+   "exercise": "1.10",
+   "quote": "      r.nextPc  := fetch.io.next_pc",
+   "prompt": "Why is it written this way and not in a similar way (another operator, width, condition or order)? What would go wrong with the other one?",
+   "answer": "fetch.io.next_pc is where execution really continues: the target of a taken branch or jump, otherwise pc + 4. Using pc_plus4 would be wrong for every taken branch, and redirect.bits is meaningless when redirect.valid is low. It sits inside when(!halts) after the default r.nextPc := fetch.io.pc, so by Chisel's last connect a halting instruction keeps nextPc = pc, which is what the golden model expects."
+  }
+ ],
+ "answered_at": "2026-12-15T19:33:51+0800"
+}
