@@ -67,7 +67,12 @@ class MemoryAccess extends Module {
   // addresses: `lane_strobe(i)` says whether lane i of that word is written, and `lane_data(i)`
   // is the byte that goes there. A lane that is not written may carry anything. A load writes no
   // lane, which is what makes its request a read (`riscv.MemReq`; bootcamp 2.8; handout §T1.4).
-  ?
+  io.misaligned := (io.load || io.store) && (offset & (bytes - 1.U)(1, 0)) =/= 0.U
+  for (i <- 0 until 4) {
+    val k = i.U(2.W) - offset // lane i holds byte k of rs2 (mod 4, wraps for lanes below offset)
+    lane_strobe(i) := io.store && k < bytes
+    lane_data(i)   := rs2_bytes(k)
+  }
 
   val extend = Module(new riscv.LoadExtend)
   extend.io.funct3 := io.funct3
