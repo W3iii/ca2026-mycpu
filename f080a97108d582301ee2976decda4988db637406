@@ -1,0 +1,34 @@
+{
+ "schema": 2,
+ "student": "P76144281",
+ "email": "xushuwei1122@gmail.com",
+ "head": "f080a97108d582301ee2976decda4988db637406",
+ "base": "585f45dfa85c1a675437ee0235912c45e61b484d",
+ "upstream": "cac8a96ce4a35c8754f85b6d3858fe428bfb78c3",
+ "files": [
+  "2-rv32im/src/main/scala/mycpu/rv32im/Decode.scala",
+  "2-rv32im/src/main/scala/mycpu/rv32im/Divider.scala",
+  "2-rv32im/src/main/scala/mycpu/rv32im/Execute.scala",
+  "2-rv32im/src/main/scala/mycpu/rv32im/Multiplier.scala"
+ ],
+ "change_sha256": "dc6f014299782f7ac6e9f0ebb83d3bdfc2aa53120dc2960a39b2ad35822eb282",
+ "questions": [
+  {
+   "file": "2-rv32im/src/main/scala/mycpu/rv32im/Divider.scala",
+   "line": 136,
+   "exercise": "2.4",
+   "quote": "  val special_quotient  = Mux(divide_by_zero, \"hffffffff\".U(32.W), quotient)",
+   "prompt": "Why is it written this way and not in a similar way (another operator, width, condition or order)? What would go wrong with the other one?",
+   "answer": "special_quotient is only used in the Setup cycle, when is_special is true, so it only has\nto cover the two special cases, and divide_by_zero tells them apart. For x / 0 the spec gives\nall ones, which is right for both DIV (-1) and DIVU (2^32 - 1), so no is_signed check is\nneeded. Otherwise it must be the overflow case, where the quotient is the dividend itself;\nin Setup the quotient register still holds the operand as given, so I can use it directly.\nIf the condition were overflow instead, divide by zero would fall to the other branch and\nreturn x instead of all ones. If I used quotient after Setup, it would already be the\nmagnitude, not the dividend."
+  },
+  {
+   "file": "2-rv32im/src/main/scala/mycpu/rv32im/Decode.scala",
+   "line": 175,
+   "exercise": "2.1",
+   "quote": "      Kind.Load   -> writes(ResultSource.Load).copy(load = true),",
+   "prompt": "Why is it written this way and not in a similar way (another operator, width, condition or order)? What would go wrong with the other one?",
+   "answer": "A load does two things, and the row needs both. writes(ResultSource.Load) sets rdWrite and\nrd_source = Load, so the write-back takes the loaded data, not the ALU result. copy(load = true)\nsets the load flag, so the memory stage actually sends a read request and checks alignment.\nThe ALU fields come from the bootcamp row through alu, so the ALU still computes rs1 + imm as\nthe address. If I wrote writes(ResultSource.Alu) instead, rd would get the address, not the\ndata. If I wrote alu.copy(load = true), the memory would be read but rd would never be written.\nIf I left out load = true, no request is made and rd gets whatever is on the data port."
+  }
+ ],
+ "answered_at": "2026-12-16T22:10:47+0800"
+}
