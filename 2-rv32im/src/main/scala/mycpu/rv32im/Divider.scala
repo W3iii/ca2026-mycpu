@@ -163,7 +163,31 @@ class Divider(val latency: Int = Divider.DIV_LATENCY, mutant: Option[String] = N
   // finds the next quotient bit and keeps the invariant above. `last_step` is high in the cycle
   // that completes the 32nd iteration (bootcamp 2.4 for widths, 2.7 for a datapath under a state
   // machine; handout §T2.3).
-  ?
+  val shifted    = Cat(remainder, quotient(31))
+  val fits       = shifted >= divisor
+  val difference = (shifted - divisor)(31, 0) // < divisor when it fits, so 32 bits are enough
+  when(state === DivState.Iterate) {
+    if (twoCycle) {
+      when(!commit_phase) {
+        // first half: only register the trial; `remainder` and `quotient` stay as they are
+        trial_fits       := fits
+        trial_difference := difference
+        commit_phase     := true.B
+      }.otherwise {
+        // second half: commit (or restore) from the registered trial, no subtraction here
+        remainder    := Mux(trial_fits, trial_difference, shifted(31, 0))
+        quotient     := Cat(quotient(30, 0), trial_fits)
+        count        := count + 1.U
+        commit_phase := false.B
+        last_step    := count === 31.U
+      }
+    } else {
+      remainder := Mux(fits, difference, shifted(31, 0))
+      quotient  := Cat(quotient(30, 0), fits)
+      count     := count + 1.U
+      last_step := count === 31.U
+    }
+  }
 
   val unsigned_result = Mux(wants_remainder, remainder, quotient)
   // [CA26: Exercise 2.4] Special cases and signs
