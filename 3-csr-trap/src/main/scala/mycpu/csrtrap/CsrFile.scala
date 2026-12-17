@@ -278,6 +278,9 @@ class CsrFile(mtvecReset: Long = 0x80000000L) extends Module {
   // at `addr`; which addresses are read-only is a property of the address (Privileged spec §2.1,
   // "CSR Address Mapping Conventions"). A CSR whose fields are hardwired or WARL is not
   // read-only in this sense: writing it is legal (handout §T3.1).
+  // csrrw/csrrwi always write. csrrs/csrrc (and their immediate forms) write only when the rs1
+  // field is not 0: x0 for the register forms, the immediate 0 for the others. Both cases are the
+  // same 5-bit field, so one test covers them.
   writes := cmd.op === CsrOp.Rw || cmd.rs1 =/= 0.U
   val read_only = addr(11, 10) === 3.U // Privileged spec §2.1: bits [11:10] = 11 is read-only
   io.csr.illegal := io.csr.cmd.valid && (!exists || (writes && read_only))
@@ -360,18 +363,23 @@ class CsrFile(mtvecReset: Long = 0x80000000L) extends Module {
   // is the one the specification ranks highest; when none can, the cause is not looked at
   // (Privileged spec §3.1.9, "Machine Interrupt Registers", for the condition and the priority
   // order; §3.1.6.1 for the global enable; §3.3.3 for what ends a WFI; handout §T3.3).
-  val pending = mip & mie
+  // pending and enabled in mie, one bit per interrupt. Only bits 3, 7 and 11 exist, so take just
+  // those: a 32-bit `mip & mie` leaves bits that are always 0, and the lint reports them unused.
+  val mei = mip(Mei) && mie(Mei)
+  val msi = mip(Msi) && mie(Msi)
+  val mti = mip(Mti) && mie(Mti)
+  val any_pending = mei || msi || mti
   // priority MEI > MSI > MTI (not the order of the codes); with nothing pending the cause is unused
   irq_cause := MuxCase(
     0.U,
     Seq(
-      pending(Mei) -> Mei.U,
-      pending(Msi) -> Msi.U,
-      pending(Mti) -> Mti.U
+      mei -> Mei.U,
+      msi -> Msi.U,
+      mti -> Mti.U
     )
   )
-  io.irq.wake  := pending =/= 0.U                // ends a WFI, whatever mstatus.MIE is
-  io.irq.valid := mstatus_mie && pending =/= 0.U // taken only when interrupts are on globally
+  io.irq.wake  := any_pending                // ends a WFI, whatever mstatus.MIE is
+  io.irq.valid := mstatus_mie && any_pending // taken only when interrupts are on globally
   io.irq.cause := irq_cause
 
   // ---- trap return and trap entry (T3-02)
@@ -382,6 +390,7 @@ class CsrFile(mtvecReset: Long = 0x80000000L) extends Module {
   // saved and leaves the saved copy in the state the specification gives it. `MPP` is hardwired
   // in an M-mode-only hart and needs nothing (Privileged spec §3.1.6.1, "Privilege and Global
   // Interrupt-Enable Stack in mstatus register", and §3.3.2, "Trap-Return Instructions").
+  // pop the stack: MIE gets back what trap entry saved in MPIE, and MPIE is set to 1
   when(mret_taken) {
     mstatus_mie  := mstatus_mpie
     mstatus_mpie := true.B
@@ -393,6 +402,8 @@ class CsrFile(mtvecReset: Long = 0x80000000L) extends Module {
   // is high and for an exception otherwise, modulo 2^32. `io.trap.interrupt` comes late in the
   // cycle, so no arithmetic may wait for it (`HandlerPathSpec` checks it; Privileged spec §3.1.7,
   // "Machine Trap-Vector Base-Address Register"; handout §T3.2; bootcamp 2.4 for `Cat`).
+  // Both candidates are computed from registers and irq_cause only; the late `interrupt` input is
+  // the last select, so no adder waits for it. The sum wraps modulo 2^32 (`+` keeps 32 bits).
   val handler_base     = Cat(mtvec_base, 0.U(2.W))
   val handler_vectored = handler_base + Cat(irq_cause, 0.U(2.W)) // BASE + 4 x cause
   val vectored_mode    = mtvec_mode === 1.U
@@ -415,6 +426,7 @@ class CsrFile(mtvecReset: Long = 0x80000000L) extends Module {
   // high, and what `mtval` gets). Nothing else writes these registers in such a cycle: a CSR
   // write and an `mret` are canceled above (Privileged spec §3.1.6.1 for `mstatus`, §3.1.14
   // `mepc`, §3.1.15 `mcause` and its Interrupt bit, §3.1.16 `mtval`; handout §T3.2).
+  // An interrupt wins over an exception in the same cycle: then the cause is irq_cause and mtval 0.
   when(trap_taken) {
     mepc             := io.trap.epc
     mcause_interrupt := io.trap.interrupt
