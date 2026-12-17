@@ -335,7 +335,22 @@ class CsrFile(mtvecReset: Long = 0x80000000L) extends Module {
   // `writes_to(address)` says that the instruction writes that CSR in this cycle, with `wdata`;
   // a high half is 0x80 above its low half; `event_pulses(id)` is the pulse of event `id`
   // (Privileged spec §3.1.10 and §3.1.12; handout §T3.4; bootcamp 2.4 for `Cat`).
-  ?
+  for ((reg, low, n) <- counters) {
+    // what this counter counts in this cycle
+    val tick: Bool = n match {
+      case 0 => true.B              // mcycle: every cycle
+      case 2 => instruction_retired // minstret: an instruction retired (a trap is not one)
+      case _ => event_pulses(hpm_events(n - firstHpm)) // mhpmcounter<n>: its selected event
+    }
+    // a CSR write to either half replaces the increment; mcountinhibit is the value before the cycle
+    when(writes_to(low)) {
+      reg := Cat(reg(63, 32), wdata)
+    }.elsewhen(writes_to(low + 0x80)) {
+      reg := Cat(wdata, reg(31, 0))
+    }.elsewhen(!mcountinhibit(n) && tick) {
+      reg := reg + 1.U
+    }
+  }
 
   // ---- interrupts (T3-03)
   val irq_cause = Wire(UInt(4.W))
