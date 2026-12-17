@@ -1,0 +1,33 @@
+{
+ "schema": 2,
+ "student": "P76144281",
+ "email": "xushuwei1122@gmail.com",
+ "head": "56260f6c1512cc05e0fc5c03631016a77701cfcb",
+ "base": "915cd1d0c4a6a35d92b41271cb57014f0f59b82a",
+ "upstream": "f6c3ecaace1e825b2f5c93c25f03b35ae5e1f594",
+ "files": [
+  "3-csr-trap/src/main/scala/mycpu/csrtrap/CPU.scala",
+  "3-csr-trap/src/main/scala/mycpu/csrtrap/Clint.scala",
+  "3-csr-trap/src/main/scala/mycpu/csrtrap/CsrFile.scala"
+ ],
+ "change_sha256": "0f51bdb70eeeacd395ec0a4d0e379cd6df4a183d3df50803a3b71d40f3ba62ff",
+ "questions": [
+  {
+   "file": "3-csr-trap/src/main/scala/mycpu/csrtrap/CsrFile.scala",
+   "line": 394,
+   "exercise": "3.2",
+   "quote": "  when(mret_taken) {",
+   "prompt": "Give one input for which this line matters and the value it produces then. Which test or program of the task fails if the line is wrong, and how?",
+   "answer": "It matters when an mret commits, for example at the end of a handler entered with\ninterrupts on: trap entry left MIE = 0, MPIE = 1, and in the mret cycle (no trap taken)\nthis block makes MIE = 1 and MPIE = 1, so interrupts are on again after the return.\nmret_taken is mret.valid && !trap_taken: if the line used mret.valid alone, an interrupt\ntaken in the same cycle as an mret at the pc would also pop the stack, and TrapSpec's\n\"should write nothing, and return from nothing, in a cycle with an interrupt\" fails.\nIf the pop itself is wrong (the mret-no-mpie mutant, MPIE not set to 1), riscv-tests\nt3mi-mret and t3mi-vectored and ACT4 Sm_xret-00 fail, because mstatus read after mret\nhas MPIE = 0 instead of 1."
+  },
+  {
+   "file": "3-csr-trap/src/main/scala/mycpu/csrtrap/CPU.scala",
+   "line": 155,
+   "exercise": "3.9",
+   "quote": "  take_interrupt := fetched && csr.io.irq.valid && !wfi_waiting",
+   "prompt": "What does this line decide, and in which clock cycle does its value matter? Name a signal that reads it.",
+   "answer": "It decides whether the core takes the requested interrupt in this cycle, before the\ninstruction at the pc, instead of executing that instruction. It matters in the cycle in\nwhich csr.io.irq.valid rises, any cycle, also while a division waits: then the interrupt\nis taken at once. The one exception is the cycle a waiting WFI wakes up: wfi_waiting is 1,\nso the WFI retires first and the interrupt is taken in the next cycle with mepc = pc + 4.\nIt is read by execute.io.kill (abandon the division), by memory.io.enable (no access on\nthe data port), by trap and therefore commit, and by csr.io.trap.interrupt, which tells\nthe CSR file to save mepc and the interrupt cause."
+  }
+ ],
+ "answered_at": "2026-12-17T18:42:40+0800"
+}
