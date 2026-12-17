@@ -378,7 +378,10 @@ class CsrFile(mtvecReset: Long = 0x80000000L) extends Module {
   // is high and for an exception otherwise, modulo 2^32. `io.trap.interrupt` comes late in the
   // cycle, so no arithmetic may wait for it (`HandlerPathSpec` checks it; Privileged spec §3.1.7,
   // "Machine Trap-Vector Base-Address Register"; handout §T3.2; bootcamp 2.4 for `Cat`).
-  io.trap.handler_pc := ?
+  val handler_base     = Cat(mtvec_base, 0.U(2.W))
+  val handler_vectored = handler_base + Cat(irq_cause, 0.U(2.W)) // BASE + 4 x cause
+  val vectored_mode    = mtvec_mode === 1.U
+  io.trap.handler_pc := Mux(io.trap.interrupt && vectored_mode, handler_vectored, handler_base)
 
   // a core's pc is always word-aligned (IALIGN is 32), it takes only an interrupt that is
   // requested, and it raises only the exceptions of T3-02
