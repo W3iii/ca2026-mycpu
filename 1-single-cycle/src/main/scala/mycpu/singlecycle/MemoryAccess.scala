@@ -67,6 +67,7 @@ class MemoryAccess extends Module {
   // addresses: `lane_strobe(i)` says whether lane i of that word is written, and `lane_data(i)`
   // is the byte that goes there. A lane that is not written may carry anything. A load writes no
   // lane, which is what makes its request a read (`riscv.MemReq`; bootcamp 2.8; handout §T1.4).
+  // an access of n bytes must start at a multiple of n: the low bits of the offset under n are 0
   io.misaligned := (io.load || io.store) && (offset & (bytes - 1.U)(1, 0)) =/= 0.U
   for (i <- 0 until 4) {
     val k = i.U(2.W) - offset // lane i holds byte k of rs2 (mod 4, wraps for lanes below offset)
@@ -91,8 +92,12 @@ class MemoryAccess extends Module {
   // access to make; see the note on stray requests above this class. `access`, `done` and
   // `access_data` are as the header of this class describes them; `access_data` is taken before
   // any sign extension (`TrapRetire` in common/Sim.scala; bootcamp 5.4; handout §T1.4, §T1.5).
-  io.access         := io.enable && (io.load || io.store) && !io.misaligned
-  io.dmem.req.valid := io.access // held, unchanged, while the instruction waits (the PC does not move)
+  // `access` is a property of the instruction (it has an access to make); `enable` only says
+  // whether the request may be on the port now. A core that drops `enable` once its request is
+  // accepted (T4, a memory with wait states) still has an access, which is done when the answer
+  // comes, can fault, and goes in the retire record.
+  io.access         := (io.load || io.store) && !io.misaligned
+  io.dmem.req.valid := io.enable && io.access // held, unchanged, while the instruction waits
   io.done           := !io.access || io.dmem.resp.valid
   // only the bytes of the access: 0xff, 0xffff or 0xffffffff for 1, 2 or 4 bytes
   val size_mask = MuxLookup(size, "hffffffff".U(32.W))(Seq(0.U -> "hff".U(32.W), 1.U -> "hffff".U(32.W)))
