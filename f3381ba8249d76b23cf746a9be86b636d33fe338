@@ -1,0 +1,35 @@
+{
+ "schema": 2,
+ "student": "P76144281",
+ "email": "xushuwei1122@gmail.com",
+ "head": "f3381ba8249d76b23cf746a9be86b636d33fe338",
+ "base": "56260f6c1512cc05e0fc5c03631016a77701cfcb",
+ "upstream": "2fa9cfd9968dbf0dc6e327660d382062180373a6",
+ "files": [
+  "1-single-cycle/src/main/scala/mycpu/singlecycle/MemoryAccess.scala",
+  "4-pipeline/src/main/scala/mycpu/pipeline/CPU.scala",
+  "4-pipeline/src/main/scala/mycpu/pipeline/Fetch.scala",
+  "4-pipeline/src/main/scala/mycpu/pipeline/Hazard.scala",
+  "4-pipeline/src/main/scala/mycpu/pipeline/Stage.scala"
+ ],
+ "change_sha256": "46f1afcf5bf3728612bb18fa3284b8a82586bba7a718dbb9a878ec00af205294",
+ "questions": [
+  {
+   "file": "4-pipeline/src/main/scala/mycpu/pipeline/CPU.scala",
+   "line": 550,
+   "exercise": "4.3",
+   "quote": "  flush_id_ex       := flush.io.flushIdEx",
+   "prompt": "Why is it written this way and not in a similar way (another operator, width, condition or order)? What would go wrong with the other one?",
+   "answer": "flushIdEx is high for both a taken branch in EX (redirect) and a trap\nor mret in MEM (halt), and the instruction in ID is younger than both,\nso it must not enter EX. If I used flushExMem here, a taken branch in\nEX would let the wrong-path instruction in ID move into EX and run\n(the no-flush mutant). If I also drove it from id_redirect, the branch\nor fence.i in ID would be cancelled instead of moving on to EX."
+  },
+  {
+   "file": "4-pipeline/src/main/scala/mycpu/pipeline/Stage.scala",
+   "line": 66,
+   "exercise": "4.1",
+   "quote": "    when(flush) {",
+   "prompt": "What does this line decide, and in which clock cycle does its value matter? Name a signal that reads it.",
+   "answer": "It decides that a flush wins over enable: in a cycle with flush high,\nthe register becomes a bubble (valid false, bubble flushEvent) even if\nthe stage would hold or take a new instruction. It matters at the\nclock edge at the end of that cycle; the next cycle the stage holds a\nbubble. For the ID/EX register flush is flush_id_ex, and the result is\nread through ex.valid, which drives execute.io.valid and the hazard\nunit's reads(io.ex), so the cancelled instruction never runs in EX."
+  }
+ ],
+ "answered_at": "2026-12-18T01:58:21+0800"
+}
