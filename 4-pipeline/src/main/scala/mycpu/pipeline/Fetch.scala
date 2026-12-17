@@ -84,6 +84,9 @@ class Fetch(resetPc: Long, depth: Int) extends Module {
   // response port, and after a redirect exactly the responses of the requests accepted up to and
   // including that cycle are dropped, whenever they arrive. Responses come in the order of the
   // requests (handout §T4.6; bootcamp 2.6 for `Decoupled`).
+  // Ask while there is room for the answer: the requests in flight plus the queue's entries stay
+  // within `depth`. Both are registers, so the request never depends on the response port (nor on
+  // a redirect: a request made in the cycle of one is on the old path and is dropped later).
   req.valid := io.active && (outstanding +& queue.io.count) < depth.U
 
   in_flight   := outstanding + req.fire.asUInt - resp.valid.asUInt
