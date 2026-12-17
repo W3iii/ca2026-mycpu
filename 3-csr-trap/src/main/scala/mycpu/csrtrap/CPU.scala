@@ -306,7 +306,23 @@ object CPU {
     // exception priority"); T3-02 fixes the order of the two memory causes. `c` has what the
     // stages found, with the target of a jump or branch and the address of an access
     // (`ExceptionCauses`; handout §T3.2).
-    ?
+    def code(n: Long): UInt = n.U(5.W) // a code of mycpu.common.Trap, as the 5 bits of mcause
+    exception.valid := c.fetch_fault || c.illegal || c.target_misaligned || c.ecall || c.ebreak ||
+      c.misaligned || c.fault
+    // highest priority first: fetch, then decode, then the target, then the access (misaligned
+    // before fault). A failed fetch also decodes as illegal (its word is 0), and loses to the fetch.
+    exception.bits := MuxCase(
+      RaisedException(0.U, 0.U), // no exception: not looked at
+      Seq(
+        c.fetch_fault       -> RaisedException(code(Trap.InstAccessFault), c.pc),
+        c.illegal           -> RaisedException(code(Trap.Illegal), c.inst),
+        c.target_misaligned -> RaisedException(code(Trap.InstMisaligned), c.target),
+        c.ecall             -> RaisedException(code(Trap.EcallM), 0.U),
+        c.ebreak            -> RaisedException(code(Trap.Breakpoint), c.pc),
+        c.misaligned -> RaisedException(Mux(c.store, code(Trap.StoreMisaligned), code(Trap.LoadMisaligned)), c.addr),
+        c.fault      -> RaisedException(Mux(c.store, code(Trap.StoreAccess), code(Trap.LoadAccessFault)), c.addr)
+      )
+    )
     exception
   }
 }
