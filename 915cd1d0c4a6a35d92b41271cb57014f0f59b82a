@@ -1,0 +1,45 @@
+{
+ "schema": 2,
+ "student": "P76144281",
+ "email": "xushuwei1122@gmail.com",
+ "head": "915cd1d0c4a6a35d92b41271cb57014f0f59b82a",
+ "base": "f6c3ecaace1e825b2f5c93c25f03b35ae5e1f594",
+ "upstream": "f6c3ecaace1e825b2f5c93c25f03b35ae5e1f594",
+ "files": [
+  "1-single-cycle/src/main/scala/mycpu/singlecycle/CPU.scala",
+  "1-single-cycle/src/main/scala/mycpu/singlecycle/DataBus.scala",
+  "1-single-cycle/src/main/scala/mycpu/singlecycle/Execute.scala",
+  "1-single-cycle/src/main/scala/mycpu/singlecycle/InstructionDecode.scala",
+  "1-single-cycle/src/main/scala/mycpu/singlecycle/InstructionFetch.scala",
+  "1-single-cycle/src/main/scala/mycpu/singlecycle/MemoryAccess.scala",
+  "1-single-cycle/src/main/scala/mycpu/singlecycle/WriteBack.scala",
+  "2-rv32im/src/main/scala/mycpu/rv32im/Decode.scala",
+  "2-rv32im/src/main/scala/mycpu/rv32im/Divider.scala",
+  "2-rv32im/src/main/scala/mycpu/rv32im/Execute.scala",
+  "2-rv32im/src/main/scala/mycpu/rv32im/Multiplier.scala",
+  "software/programs/quiz-arith/routines.S",
+  "software/programs/quiz-enc/routines.S",
+  "software/programs/quiz-nn/routines.S",
+  "software/programs/quiz-sine/routines.S"
+ ],
+ "change_sha256": "d3507df2877abfd21384010c837c4198e4116ebe4e7b43b74a5aa4e5d89be985",
+ "questions": [
+  {
+   "file": "software/programs/quiz-sine/routines.S",
+   "line": 27,
+   "exercise": null,
+   "quote": "    add     a0, a0, t1          # + 0x7FFF + lsb: round to nearest, a tie to even",
+   "prompt": "What is this instruction for in your routine, and what would one call cost (more or fewer cycles, and why) without it?",
+   "answer": "It does the rounding. Before it, a0 already has the lowest kept bit (t0) added; adding\n0x7FFF on top makes the low half carry into bit 16 exactly when it is above 0x8000, or equal\nto 0x8000 with an odd kept half. So the srli by 16 that follows rounds to nearest, ties to\neven, instead of just cutting the low half off. A carry out of the fraction moves into the\nexponent, which is also correct. Without it a call is one instruction shorter, one cycle\nless on this core (no branches, one cycle per instruction), and the lui/addi that build\n0x7FFF would be dead too, but the result would be truncated, not rounded: wrong for every\ninput whose low half is above 0x8000, and for ties with an odd kept half."
+  },
+  {
+   "file": "2-rv32im/src/main/scala/mycpu/rv32im/Divider.scala",
+   "line": 136,
+   "exercise": "2.4",
+   "quote": "  val special_quotient  = Mux(divide_by_zero, \"hffffffff\".U(32.W), quotient)",
+   "prompt": "What does this line decide, and in which clock cycle does its value matter? Name a signal that reads it.",
+   "answer": "It decides the quotient of the two special cases: all ones for a division by zero, and the\ndividend itself (still in the quotient register) for the signed overflow. Its value only\nmatters in the Setup cycle, the cycle after req.fire, when is_special is true: then\nresp.valid is high and the divider answers at once (latency 1). It is read by\nspecial_result, which picks it when wants_remainder is false, and io.resp.bits takes\nspecial_result in that cycle (Mux(state === DivState.Setup, special_result, result)).\nIn every other cycle it is computed but nobody uses it."
+  }
+ ],
+ "answered_at": "2026-12-17T16:47:40+0800"
+}
