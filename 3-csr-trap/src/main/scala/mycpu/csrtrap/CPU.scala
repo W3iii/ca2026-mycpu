@@ -197,7 +197,11 @@ class CPU(
   // of this class: whether the WFI at the pc has already waited, and the `mip` its record shows.
   // `csr.io.irq.wake` says that an enabled interrupt is pending (`InterruptRequest`; Privileged
   // spec §3.3.3, "Wait for Interrupt"; handout §T3.3).
-  ?
+  completes := fetched && memory.io.done && execute.io.done && (!sys.wfi || csr.io.irq.wake)
+  wfi_waiting := fetched && sys.wfi && !completes && !take_interrupt
+  when(!wfi_waiting) {
+    wfi_mip := csr.io.mip
+  }
 
   // [CA26: Exercise 3.7] Traps and commit: what an instruction that traps leaves undone
   // Contract: `trap` and `commit` as their comments above say, and `memory.io.enable`, the data
