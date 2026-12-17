@@ -152,7 +152,12 @@ class CPU(
   // started for it in the execute stage, and a division in progress for it is abandoned. The
   // divider's handshake and its `kill` are defined in `Divider` (T2), whose paragraph on
   // combinational paths says what `kill` may depend on (handout §T3.3).
-  ?
+  take_interrupt := fetched && csr.io.irq.valid && !wfi_waiting
+  // nothing starts for an instruction that an interrupt precedes, and a division in progress is
+  // abandoned. take_interrupt depends on registers, the interrupt lines and the fetch only, never
+  // on the divider's req.ready or resp.valid, so kill makes no combinational loop.
+  execute.io.valid := fetched && !take_interrupt
+  execute.io.kill  := take_interrupt
 
   // ---- CSR instructions: presented in the cycle in which they execute (they never wait)
   val cmd = csr.io.csr.cmd
