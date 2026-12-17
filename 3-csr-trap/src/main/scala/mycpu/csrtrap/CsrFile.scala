@@ -260,7 +260,13 @@ class CsrFile(mtvecReset: Long = 0x80000000L) extends Module {
   // value `rdata` and from `operand` (the source register, or the zero-extended immediate), for
   // each of the three operations of `CsrOp` (Unprivileged spec, "Zicsr" extension, the
   // descriptions of CSRRW, CSRRS and CSRRC; bootcamp 2.3 for `MuxLookup` and bitwise operators).
-  val wdata = ?
+  val wdata = MuxLookup(cmd.op, operand)(
+    Seq(
+      CsrOp.Rw -> operand,            // write the operand
+      CsrOp.Rs -> (rdata | operand),  // set its bits
+      CsrOp.Rc -> (rdata & ~operand)  // clear its bits
+    )
+  )
   io.csr.wdata := wdata
 
   val trap_taken = io.trap.exception || io.trap.interrupt
@@ -272,7 +278,10 @@ class CsrFile(mtvecReset: Long = 0x80000000L) extends Module {
   // at `addr`; which addresses are read-only is a property of the address (Privileged spec §2.1,
   // "CSR Address Mapping Conventions"). A CSR whose fields are hardwired or WARL is not
   // read-only in this sense: writing it is legal (handout §T3.1).
-  ?
+  writes := cmd.op === CsrOp.Rw || cmd.rs1 =/= 0.U
+  val read_only = addr(11, 10) === 3.U // Privileged spec §2.1: bits [11:10] = 11 is read-only
+  io.csr.illegal := io.csr.cmd.valid && (!exists || (writes && read_only))
+  io.csr.write   := io.csr.cmd.valid && writes && !io.csr.illegal && !trap_taken
 
   /** Whether the instruction writes the CSR at `a` in this cycle. */
   def writes_to(a: Int): Bool = io.csr.write && addr === a.U
