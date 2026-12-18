@@ -6,8 +6,13 @@
 // "other" cycles of that iteration. The loop counter t0 is written three
 // instructions before the loop branch reads it, so the branch adds no stall.
 // main returns 0.
+// Every program is built for every ARCH (also without Zicsr, where this one
+// is never run): its CSR instructions are assembled with Zicsr enabled
+// locally, as irqdiv and hpmgcd do.
 
     .text
+    .option push
+    .option arch, +zicsr
     .globl main
     .type main, @function
 main:
@@ -36,6 +41,7 @@ back:
     addi    sp, sp, 16
     ret
     .size main, . - main
+    .option pop
 
     .section .rodata
 message:
