@@ -1,0 +1,35 @@
+{
+ "schema": 2,
+ "student": "P76144281",
+ "email": "xushuwei1122@gmail.com",
+ "head": "970cf40ba097e078414e87209074fe82c3217135",
+ "base": "f3381ba8249d76b23cf746a9be86b636d33fe338",
+ "upstream": "2fa9cfd9968dbf0dc6e327660d382062180373a6",
+ "files": [
+  "5-soc/src/main/scala/mycpu/soc/Axi4LiteChecker.scala",
+  "5-soc/src/main/scala/mycpu/soc/Axi4LiteMaster.scala",
+  "5-soc/src/main/scala/mycpu/soc/Axi4LiteSlave.scala",
+  "5-soc/src/main/scala/mycpu/soc/Axi4LiteXbar.scala",
+  "5-soc/src/main/scala/mycpu/soc/Vga.scala"
+ ],
+ "change_sha256": "3b6f90b958a9d001a549f992c7376c608749fb571013c3c396ba6801c9d45f9b",
+ "questions": [
+  {
+   "file": "5-soc/src/main/scala/mycpu/soc/Vga.scala",
+   "line": 183,
+   "exercise": "5.6",
+   "quote": "  h_active := h < HVisible.U",
+   "prompt": "What does this line decide, and in which clock cycle does its value matter? Name a signal that reads it.",
+   "answer": "It decides whether the scan column h of this cycle is one of the 640 visible\ncolumns (0 to 639), before any pipeline delay. Its value only matters in a\ncycle with tick: io.video.active is RegEnable(h_active && v_active, false.B,\ntick), so it is sampled at the clock edge that ends a tick cycle, together\nwith the framebuffer read for the same (h, v), and shows on the pins one\npixel period later. In the other cycles of a pixel period the register keeps\nits value. The signal that reads it is io.video.active (through that\nregister), and io.video.rgb reads active in turn: Mux(io.video.active &&\nenable, palette(shown_index), 0.U), so outside the visible columns the pixel\nis black."
+  },
+  {
+   "file": "5-soc/src/main/scala/mycpu/soc/Axi4LiteMaster.scala",
+   "line": 119,
+   "exercise": "5.1",
+   "quote": "  ar_wait         := io.axi.ar.valid && !io.axi.ar.ready",
+   "prompt": "Give one input for which this line matters and the value it produces then. Which test or program of the task fails if the line is wrong, and how?",
+   "answer": "Input: a read starts in cycle t (start_read = 1, so ARVALID = 1) and the\nslave holds ARREADY = 0 in that cycle. Then ar_wait becomes 1 for cycle\nt+1, so ARVALID stays 1 in t+1 with the same address (from held), and it\nstays 1 until the cycle in which ARREADY is 1; after that cycle ar_wait is\n0 again. If ARREADY is already 1 in cycle t, ar_wait stays 0 and ARVALID\ndrops in t+1, so the read is not sent twice.\nIf the line is wrong, the bus specs fail. If it ignores ARREADY (ar_wait :=\nar.valid), ARVALID stays up after the transfer and a second AR goes out:\nthe Axi4LiteChecker on the master fires \"more than 1 transaction(s)\noutstanding\" and the model of the slave sees an extra read. If it never\nsets (ar_wait := false), ARVALID falls before ARREADY: the checker fires\n\"ARVALID fell before ARREADY\" in the test \"should wait for a delayed\nARREADY, R and B, and answer the core in the cycle the response comes\", and\nthe core never gets its read answered. In the SoC itself the RAM and ROM\ntake AR in the cycle it is offered when idle, so the bus specs with slow\nslaves are what catch it."
+  }
+ ],
+ "answered_at": "2026-12-18T18:25:47+0800"
+}
