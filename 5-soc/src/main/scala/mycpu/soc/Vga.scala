@@ -205,7 +205,19 @@ class Vga(pixelDiv: Int = 2, pixelShift: Int = 0, mutant: Option[String] = None)
   // pixel's 4 bits. `io.video.hsync`, `vsync`, `active`, `x` and `y` describe the same pixel as
   // `pixel_index`: every output has the picture's pipeline depth, in every line, the first and
   // the last column included (bootcamp 2.4 for registers with an enable; handout §T5.7).
-  ?
+  val fetch_word = WordsPerLine.U * (v >> log2Ceil(Scale)) + (h >> log2Ceil(Scale * PixelsPerWord))
+  when(tick) {
+    pixel_word := framebuffer.read(buffer_addr(front, fetch_word))
+    pixel_lane := (h >> log2Ceil(Scale))(log2Ceil(PixelsPerWord) - 1, 0)
+  }
+  pixel_index := (pixel_word >> (pixel_lane ## 0.U(2.W)))(3, 0)
+  // The timing outputs go through one register with the same enable, so they stay aligned with
+  // the picture.
+  io.video.hsync  := RegEnable(hsync, true.B, tick)
+  io.video.vsync  := RegEnable(vsync, true.B, tick)
+  io.video.active := RegEnable(h_active && v_active, false.B, tick)
+  io.video.x      := RegEnable(h, 0.U, tick)
+  io.video.y      := RegEnable(v, 0.U, tick)
 
   // The negative-test knob: the picture alone goes through `pixelShift` more registers.
   val shown_index = (0 until pixelShift).foldLeft(pixel_index)((index, _) => RegEnable(index, 0.U, tick))
