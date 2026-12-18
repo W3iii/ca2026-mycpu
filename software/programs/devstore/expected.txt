@@ -1,0 +1,1 @@
+devstore: 100 device and 100 RAM stores
