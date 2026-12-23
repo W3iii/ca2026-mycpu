@@ -1,0 +1,25 @@
+make: Entering directory '/home/w3iii/ca2026-mycpu/5-soc'
+make -C /home/w3iii/ca2026-mycpu/tests/act4 run TASK=5 SIM=/home/w3iii/ca2026-mycpu/build/t5-forward/Vsim VARIANT=forward
+make[1]: Entering directory '/home/w3iii/ca2026-mycpu/tests/act4'
+
+══════ mycpu-t5-forward ══════
+  Running ELFs from: /home/w3iii/ca2026-mycpu/build/act4/run/mycpu-t5-forward/elfs
+  Using command: SIM="/home/w3iii/ca2026-mycpu/build/t5-forward/Vsim" MAX_CYCLES=50000000 SIM_ARGS="" "/home/w3iii/ca2026-mycpu/tests/act4/run_one.sh" <elf_path>
+  Overall summary available at: /home/w3iii/ca2026-mycpu/build/act4/run/mycpu-t5-forward/summary.log
+
+  RESULT: All 101 tests passed.
+  suite            expected      ran   passed
+  ExceptionsSm            4        4        4
+  I                      39       39       39
+  InterruptsSm            7        7        7
+  M                       8        8        8
+  Sm                     28       28       28
+  Zicntr                  2        2        2
+  Zicsr                   6        6        6
+  Zifencei                1        1        1
+  Zihpm                   2        2        2
+  Zmmul                   4        4        4
+  PASS: 101 tests in 10 suites
+  summary: /home/w3iii/ca2026-mycpu/build/act4/run/mycpu-t5-forward/summary.log
+make[1]: Leaving directory '/home/w3iii/ca2026-mycpu/tests/act4'
+make: Leaving directory '/home/w3iii/ca2026-mycpu/5-soc'
